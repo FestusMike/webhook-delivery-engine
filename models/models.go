@@ -3,43 +3,84 @@ package models
 import (
 	"webhook-delivery-engine/includes"
 	"webhook-delivery-engine/enums"
+	"encoding/json"
+	"time"
 )
 
-type Webhook struct{
-	includes.DateHistoryModelMixin
-	includes.PrimaryKeyModelMixin
-	URL string
-	Metadata map[string]any
+type Webhook struct {
+    includes.PrimaryKeyModelMixin
+    includes.DateHistoryModelMixin
+
+    URL      string
+    Metadata map[string]any
+    IsActive bool
 }
 
-type Event struct{
-	includes.DateHistoryModelMixin
-	includes.PrimaryKeyModelMixin
-	Code string
-	Name string
+type Event struct {
+    includes.PrimaryKeyModelMixin
+    includes.DateHistoryModelMixin
+
+    Type      string
+    Reference string
+    Data      json.RawMessage
+    Status    enums.EventStatus
+
+    ProcessedAt *time.Time
+    LastError   *string
 }
 
-type Delivery struct{
-	includes.DateHistoryModelMixin
-	includes.PrimaryKeyModelMixin
-	Event Event
-	Webhook Webhook
-	Data map[string]any
-	Status enums.DeliveryStatus
-	Reference string
-	Response []byte
-	StatusCode uint
+func (e Event) IsValidStatus() bool{
+	return e.Status.IsValid()
 }
 
-func (d *Delivery) IsValidStatusCode() bool{
-	return d.StatusCode > 99 && d.StatusCode < 600 
+type Delivery struct {
+    includes.PrimaryKeyModelMixin
+    includes.DateHistoryModelMixin
+
+    EventID   int64
+    WebhookID int64
+
+    Status enums.DeliveryStatus
+
+    AttemptCount int
+    MaxAttempts  int
+
+    NextAttemptAt  time.Time
+    ClaimedAt      *time.Time
+    LeaseExpiresAt *time.Time
+    ClaimToken     *string
+
+    CompletedAt *time.Time
 }
 
-
-func (d *Delivery) IsValidStatus() bool{
+func (d Delivery) IsValidStatus() bool{
 	return d.Status.IsValid()
 }
 
-func (d *Delivery) HasSuccessfulResponse() bool {
-	return d.StatusCode >= 200 && d.StatusCode < 300
+
+type DeliveryAttempt struct {
+    includes.PrimaryKeyModelMixin
+
+    DeliveryID    int64
+    AttemptNumber int
+
+    StatusCode   *int
+    Response     []byte
+    ErrorMessage *string
+
+    StartedAt   time.Time
+    CompletedAt *time.Time
+    DurationMs  *int64
+}
+
+func (a DeliveryAttempt) IsValidStatusCode() bool {
+    return a.StatusCode != nil &&
+        *a.StatusCode >= 100 &&
+        *a.StatusCode <= 599
+}
+
+func (a DeliveryAttempt) HasSuccessfulResponse() bool {
+    return a.StatusCode != nil &&
+        *a.StatusCode >= 200 &&
+        *a.StatusCode < 300
 }
