@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"strconv"
 	"time"
 	"webhook-delivery-engine/config"
 	"webhook-delivery-engine/routers"
@@ -35,7 +34,6 @@ func main() {
     "maximum", pool.Config().MaxConns,
     "current", pool.Stat().TotalConns(),
 )
-	appPort, _ := strconv.Atoi(os.Getenv("PORT"))
 	
 	mux := http.NewServeMux()
 
@@ -43,9 +41,9 @@ func main() {
 	mux.HandleFunc("GET /health", routers.HealthCheck)
 
 	
-	slog.Info(fmt.Sprintf("Starting HTTP server on port %s",os.Getenv("PORT")))
+	slog.Info(fmt.Sprintf("Starting HTTP server on port %d",cfg.App.Port))
 
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", appPort), mux))
+	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.App.Port), mux))
 
 }
 
