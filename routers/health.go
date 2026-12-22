@@ -1,25 +1,33 @@
 package routers
 
-import(
-	"net/http"
-	"encoding/json"
+import (
 	"log/slog"
+	"net/http"
+
+	"webhook-delivery-engine/dtos"
+	"webhook-delivery-engine/includes"
 )
 
 func HealthCheck(response http.ResponseWriter, _ *http.Request) {
-    response.Header().Set("Content-Type", "application/json")
+	body := includes.APIResponseWrapper{
+		Success: true,
+		Code:    includes.CodeHealthCheckPassed,
+		Message: "Our systems are running just fine",
+		Data:    dtos.HealthCheckResponse{Status: "ok"},
+	}
 
-	data := map[string]string{
-        "status":  "ok",
-        "message": "The server is running just fine",
-    }
-    encoder := json.NewEncoder(response)
+	status := http.StatusOK
+	if !body.Code.IsValid() {
+		slog.Error("Invalid response code", "code", body.Code)
+		body = includes.APIResponseWrapper{
+			Success: false,
+			Code:    includes.CodeInternalServerError,
+			Message: "An unexpected error occurred.",
+		}
+		status = http.StatusInternalServerError
+	}
 
-	encoder.SetIndent("", "  ")
-
-	err := encoder.Encode(data)
-    
-	if err != nil {
-        slog.Error("Failed to write JSON response", "error", err)
-    }
+	if err := includes.EncodeResponse(response, status, body); err != nil {
+		slog.Error("Failed to send response", "error", err)
+	}
 }

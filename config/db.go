@@ -10,12 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-
-type DBConfig struct{
-	Host string `env:"DB_HOST,required,notEmpty"`
-	Port int `env:"DB_PORT,required,notEmpty"`
-	Name string `env:"DB_NAME,required,notEmpty"`
-	User string `env:"DB_USER,required,notEmpty"`
+type DBConfig struct {
+	Host     string `env:"DB_HOST,required,notEmpty"`
+	Port     int    `env:"DB_PORT,required,notEmpty"`
+	Name     string `env:"DB_NAME,required,notEmpty"`
+	User     string `env:"DB_USER,required,notEmpty"`
 	Password string `env:"DB_PASSWORD,required,notEmpty"`
 }
 

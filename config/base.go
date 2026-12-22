@@ -7,9 +7,9 @@ import (
 	"github.com/joho/godotenv"
 )
 
-type Config struct{
+type Config struct {
 	App AppConfig
-	DB DBConfig
+	DB  DBConfig
 }
 
 func LoadDotEnv() (Config, error) {

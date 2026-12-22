@@ -31,19 +31,17 @@ func main() {
 
 	slog.Info("Connected to PostgreSQL")
 	slog.Info("Database pool",
-    "maximum", pool.Config().MaxConns,
-    "current", pool.Stat().TotalConns(),
-)
-	
+		"maximum", pool.Config().MaxConns,
+		"current", pool.Stat().TotalConns(),
+	)
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /{$}", routers.HealthCheck)
 	mux.HandleFunc("GET /health", routers.HealthCheck)
 
-	
-	slog.Info(fmt.Sprintf("Starting HTTP server on port %d",cfg.App.Port))
+	slog.Info(fmt.Sprintf("Starting HTTP server on port %d", cfg.App.Port))
 
 	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.App.Port), mux))
 
 }
-
