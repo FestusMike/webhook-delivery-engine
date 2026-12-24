@@ -2,15 +2,23 @@ package includes
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
-// EncodeResponse prepares JSON before sending headers. Encoding failures send
-// a generic 500 response and return the original error for the caller to log.
+// EncodeResponse validates the response code and prepares JSON before sending
+// headers. Validation or encoding failures send a generic 500 response and
+// return the original error for the caller to log.
 // Call this before writing headers or body; do not send another response on error.
-func EncodeResponse(response http.ResponseWriter, status int, body any) error {
-	encoded, encodeErr := json.MarshalIndent(body, "", "  ")
-	if encodeErr != nil {
+func EncodeResponse(response http.ResponseWriter, status int, body APIResponseWrapper) error {
+	var encoded []byte
+	var responseErr error
+	if !body.Code.IsValid() {
+		responseErr = fmt.Errorf("unregistered response code %q", body.Code)
+	} else {
+		encoded, responseErr = json.MarshalIndent(body, "", "  ")
+	}
+	if responseErr != nil {
 		status = http.StatusInternalServerError
 		fallback := APIResponseWrapper{
 			Success: false,
@@ -26,5 +34,5 @@ func EncodeResponse(response http.ResponseWriter, status int, body any) error {
 	if _, err := response.Write(append(encoded, '\n')); err != nil {
 		return err
 	}
-	return encodeErr
+	return responseErr
 }

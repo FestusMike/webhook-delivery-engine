@@ -3,7 +3,7 @@ package tests
 import (
 	"encoding/json"
 	"math"
-	"reflect"
+	"strings"
 	"testing"
 
 	"webhook-delivery-engine/dtos"
@@ -12,17 +12,17 @@ import (
 func TestWebhookUpdateOmittedAndNullFields(t *testing.T) {
 	for _, input := range []string{
 		`{}`,
-		`{"url":null,"metadata":null,"is_active":null}`,
+		`{"metadata":null,"is_active":null}`,
 	} {
 		t.Run(input, func(t *testing.T) {
 			var update dtos.WebhookUpdateDTO
 			if err := json.Unmarshal([]byte(input), &update); err != nil {
 				t.Fatal(err)
 			}
-			if fields := update.Validate(); fields != nil {
-				t.Fatal(fields)
+			if validationErrors := update.Validate(); validationErrors != nil {
+				t.Fatal(validationErrors)
 			}
-			if update.URL != nil || update.Metadata != nil || update.IsActive != nil {
+			if update.Metadata != nil || update.IsActive != nil {
 				t.Fatalf("validation changed omitted or null fields: %+v", update)
 			}
 		})
@@ -38,51 +38,33 @@ func TestWebhookUpdatePreservesActiveValue(t *testing.T) {
 			}
 			want := *update.IsActive
 			for i := 0; i < 2; i++ {
-				if fields := update.Validate(); fields != nil {
-					t.Fatal(fields)
+				if validationErrors := update.Validate(); validationErrors != nil {
+					t.Fatal(validationErrors)
 				}
 				if update.IsActive == nil || *update.IsActive != want {
 					t.Fatal("validation changed explicit is_active")
 				}
 			}
-			if update.URL != nil || update.Metadata != nil {
+			if update.Metadata != nil {
 				t.Fatal("validation populated unrelated fields")
 			}
 		})
 	}
 }
 
-func TestWebhookUpdateURLValidation(t *testing.T) {
-	for _, address := range []string{
-		"https://example.com/hooks",
-		"http://localhost:8000/hooks?key=value",
-		"https://[::1]:8443/hooks",
-		"", "  ", "/hooks", "example.com/hooks", "https:///hooks",
-		"ftp://example.com/hooks", "https://example.com/%invalid",
-		"https://user:password@example.com/hooks", "https://example.com/hooks#fragment",
-		"https://example.com:0/hooks", "https://example.com:65536/hooks",
-		"https://example.com:abc/hooks", "https://example.com:/hooks",
+func TestWebhookUpdateRejectsURLWithStrictDecoding(t *testing.T) {
+	for _, input := range []string{
+		`{"url":"https://example.com/new-hooks","is_active":false}`,
+		`{"url":null}`,
 	} {
-		t.Run(address, func(t *testing.T) {
-			create := dtos.WebhookRequestDTO{URL: address}
-			createFields := create.Validate()
-			update := dtos.WebhookUpdateDTO{URL: &address}
-			updateFields := update.Validate()
-			if !reflect.DeepEqual(updateFields["url"], createFields["url"]) {
-				t.Errorf("update URL rules differ from creation: got %v, want %v", updateFields, createFields)
-			}
-			if update.IsActive != nil {
-				t.Error("URL validation defaulted is_active")
-			}
-		})
-	}
-	address := "  https://example.com/hooks  "
-	update := dtos.WebhookUpdateDTO{URL: &address}
-	if fields := update.Validate(); fields != nil {
-		t.Fatal(fields)
-	}
-	if *update.URL != "https://example.com/hooks" {
-		t.Errorf("URL was not trimmed: %q", *update.URL)
+		var update dtos.WebhookUpdateDTO
+		// Use this decoding policy in the future update handler so a URL field
+		// is rejected instead of silently ignored by encoding/json.
+		decoder := json.NewDecoder(strings.NewReader(input))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&update); err == nil || !strings.Contains(err.Error(), `unknown field "url"`) {
+			t.Errorf("expected URL to be rejected, got %v", err)
+		}
 	}
 }
 
@@ -100,8 +82,8 @@ func TestWebhookUpdateMetadata(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if fields := update.Validate(); fields != nil {
-				t.Fatal(fields)
+			if validationErrors := update.Validate(); validationErrors != nil {
+				t.Fatal(validationErrors)
 			}
 			after, err := json.Marshal(update.Metadata)
 			if err != nil {
@@ -110,17 +92,16 @@ func TestWebhookUpdateMetadata(t *testing.T) {
 			if update.Metadata == nil || string(before) != string(after) {
 				t.Fatal("validation changed supplied metadata")
 			}
-			if update.URL != nil || update.IsActive != nil {
+			if update.IsActive != nil {
 				t.Fatal("validation populated unrelated fields")
 			}
 		})
 	}
 	for _, invalid := range []any{make(chan int), math.NaN()} {
-		address := "   "
-		update := dtos.WebhookUpdateDTO{URL: &address, Metadata: map[string]any{"invalid": invalid}}
-		fields := update.Validate()
-		if len(fields["url"]) == 0 || len(fields["metadata"]) == 0 {
-			t.Errorf("expected errors for both supplied fields: %v", fields)
+		update := dtos.WebhookUpdateDTO{Metadata: map[string]any{"invalid": invalid}}
+		validationErrors := update.Validate()
+		if len(validationErrors) != 1 || len(validationErrors["metadata"]) == 0 {
+			t.Errorf("expected a metadata error: %v", validationErrors)
 		}
 	}
 }

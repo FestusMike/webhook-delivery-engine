@@ -25,14 +25,14 @@ func TestWebhookRequestDefaults(t *testing.T) {
 			if err := json.Unmarshal([]byte(test.input), &request); err != nil {
 				t.Fatal(err)
 			}
-			if fields := request.Validate(); fields != nil {
-				t.Fatal(fields)
+			if validationErrors := request.Validate(); validationErrors != nil {
+				t.Fatal(validationErrors)
 			}
 			if request.IsActive == nil || *request.IsActive != test.active {
 				t.Fatalf("unexpected is_active: %v", request.IsActive)
 			}
-			if fields := request.Validate(); fields != nil {
-				t.Fatal(fields)
+			if validationErrors := request.Validate(); validationErrors != nil {
+				t.Fatal(validationErrors)
 			}
 			if *request.IsActive != test.active {
 				t.Error("repeated validation changed is_active")
@@ -52,8 +52,8 @@ func TestWebhookRequestURLValidation(t *testing.T) {
 	} {
 		t.Run(address, func(t *testing.T) {
 			request := dtos.WebhookRequestDTO{URL: address}
-			if fields := request.Validate(); fields != nil {
-				t.Errorf("valid URL rejected: %v", fields)
+			if validationErrors := request.Validate(); validationErrors != nil {
+				t.Errorf("valid URL rejected: %v", validationErrors)
 			}
 		})
 	}
@@ -67,14 +67,14 @@ func TestWebhookRequestURLValidation(t *testing.T) {
 	} {
 		t.Run(address, func(t *testing.T) {
 			request := dtos.WebhookRequestDTO{URL: address}
-			if fields := request.Validate(); len(fields["url"]) == 0 {
+			if validationErrors := request.Validate(); len(validationErrors["url"]) == 0 {
 				t.Error("expected a URL field error")
 			}
 		})
 	}
 	request := dtos.WebhookRequestDTO{URL: "  https://example.com/hooks  "}
-	if fields := request.Validate(); fields != nil {
-		t.Fatal(fields)
+	if validationErrors := request.Validate(); validationErrors != nil {
+		t.Fatal(validationErrors)
 	}
 	if request.URL != "https://example.com/hooks" {
 		t.Errorf("URL was not trimmed: %q", request.URL)
@@ -92,15 +92,15 @@ func TestWebhookRequestMetadata(t *testing.T) {
 		if err := json.Unmarshal([]byte(input), &request); err != nil {
 			t.Fatal(err)
 		}
-		if fields := request.Validate(); fields != nil {
-			t.Errorf("valid metadata rejected: %v", fields)
+		if validationErrors := request.Validate(); validationErrors != nil {
+			t.Errorf("valid metadata rejected: %v", validationErrors)
 		}
 	}
 	for _, metadata := range []map[string]any{{"invalid": make(chan int)}, {"invalid": math.NaN()}} {
 		request := dtos.WebhookRequestDTO{Metadata: metadata}
-		fields := request.Validate()
-		if len(fields["url"]) == 0 || len(fields["metadata"]) == 0 {
-			t.Errorf("expected errors for both fields: %v", fields)
+		validationErrors := request.Validate()
+		if len(validationErrors["url"]) == 0 || len(validationErrors["metadata"]) == 0 {
+			t.Errorf("expected errors for both fields: %v", validationErrors)
 		}
 	}
 }
@@ -123,7 +123,7 @@ func TestWebhookRequestInvalidJSONFieldTypes(t *testing.T) {
 		if err := json.Unmarshal([]byte(input), &request); err != nil {
 			t.Fatal(err)
 		}
-		if fields := request.Validate(); len(fields["url"]) == 0 {
+		if validationErrors := request.Validate(); len(validationErrors["url"]) == 0 {
 			t.Error("missing or null URL must fail validation")
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"webhook-delivery-engine/models"
 )
 
 type WebhookRequestDTO struct {
@@ -24,19 +25,19 @@ func (wr *WebhookRequestDTO) SetActiveByDefault() {
 func (wr *WebhookRequestDTO) Validate() map[string][]string {
 	wr.SetActiveByDefault()
 	wr.URL = strings.TrimSpace(wr.URL)
-	fields := map[string][]string{}
+	validationErrors := map[string][]string{}
 
 	if messages := validateWebhookURL(wr.URL); len(messages) > 0 {
-		fields["url"] = messages
+		validationErrors["url"] = messages
 	}
 
 	if _, err := json.Marshal(wr.Metadata); err != nil {
-		fields["metadata"] = []string{"Metadata must contain valid JSON values."}
+		validationErrors["metadata"] = []string{"Metadata must contain valid JSON values."}
 	}
-	if len(fields) == 0 {
+	if len(validationErrors) == 0 {
 		return nil
 	}
-	return fields
+	return validationErrors
 }
 
 type WebhookResponseDTO struct {
@@ -48,27 +49,31 @@ type WebhookResponseDTO struct {
 	UpdatedAt time.Time      `json:"updated_at"`
 }
 
+func WebhookResponse(webhook models.Webhook) WebhookResponseDTO {
+	return WebhookResponseDTO{
+		ID:        webhook.ID,
+		URL:       webhook.URL,
+		Metadata:  webhook.Metadata,
+		IsActive:  webhook.IsActive,
+		CreatedAt: webhook.CreatedAt,
+		UpdatedAt: webhook.UpdatedAt,
+	}
+}
+
 type WebhookUpdateDTO struct {
-	URL      *string        `json:"url"`
 	Metadata map[string]any `json:"metadata"`
 	IsActive *bool          `json:"is_active"`
 }
 
 func (wu *WebhookUpdateDTO) Validate() map[string][]string {
-	fields := map[string][]string{}
-	if wu.URL != nil {
-		*wu.URL = strings.TrimSpace(*wu.URL)
-		if messages := validateWebhookURL(*wu.URL); len(messages) > 0 {
-			fields["url"] = messages
-		}
-	}
+	validationErrors := map[string][]string{}
 	if _, err := json.Marshal(wu.Metadata); err != nil {
-		fields["metadata"] = []string{"Metadata must contain valid JSON values."}
+		validationErrors["metadata"] = []string{"Metadata must contain valid JSON values."}
 	}
-	if len(fields) == 0 {
+	if len(validationErrors) == 0 {
 		return nil
 	}
-	return fields
+	return validationErrors
 }
 
 func validateWebhookURL(address string) []string {

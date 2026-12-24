@@ -35,13 +35,29 @@ func main() {
 		"current", pool.Stat().TotalConns(),
 	)
 
-	mux := http.NewServeMux()
+	mainMux := http.NewServeMux()
+	versionedMux := http.NewServeMux()
+	mainMux.Handle("/v1/", http.StripPrefix("/v1", versionedMux))
 
-	mux.HandleFunc("GET /{$}", routers.HealthCheck)
-	mux.HandleFunc("GET /health", routers.HealthCheck)
+	mainMux.HandleFunc("GET /health", routers.HealthCheck)
+
+	versionedMux.HandleFunc("POST /webhooks", func(response http.ResponseWriter, request *http.Request) {
+		routers.CreateWebhook(response, request, pool)
+	})
+	versionedMux.HandleFunc("GET /webhooks", func(response http.ResponseWriter, request *http.Request) {
+		routers.ListWebhooks(response, request, pool)
+	})
+	versionedMux.HandleFunc("GET /webhooks/{id}", func(response http.ResponseWriter, request *http.Request) {
+		routers.GetWebhook(response, request, pool)
+	})
+	versionedMux.HandleFunc("PATCH /webhooks/{id}", func(response http.ResponseWriter, request *http.Request) {
+		routers.UpdateWebhook(response, request, pool)
+	})
+	versionedMux.HandleFunc("DELETE /webhooks/{id}", func(response http.ResponseWriter, request *http.Request) {
+		routers.DeleteWebhook(response, request, pool)
+	})
 
 	slog.Info(fmt.Sprintf("Starting HTTP server on port %d", cfg.App.Port))
 
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.App.Port), mux))
-
+	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.App.Port), mainMux))
 }

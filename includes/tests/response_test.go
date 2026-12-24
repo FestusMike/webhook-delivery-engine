@@ -41,6 +41,24 @@ func TestEncodeResponse(t *testing.T) {
 	}
 }
 
+func TestInvalidResponseCodeSends500(t *testing.T) {
+	for _, code := range []includes.ResponseCode{"", "UNREGISTERED_CODE", "success"} {
+		t.Run(string(code), func(t *testing.T) {
+			response := httptest.NewRecorder()
+			body := includes.APIResponseWrapper{
+				Success: true, Code: code, Message: "Created.",
+				Data: map[string]string{"private": "must not appear in the response"},
+			}
+			err := includes.EncodeResponse(response, http.StatusCreated, body)
+			if err == nil || !strings.Contains(err.Error(), "unregistered response code") {
+				t.Fatalf("expected response code validation error, got %v", err)
+			}
+			checkResponseJSON(t, response, http.StatusInternalServerError,
+				`{"success":false,"code":"INTERNAL_SERVER_ERROR","message":"An unexpected error occurred.","data":null,"errors":null}`)
+		})
+	}
+}
+
 func TestEncodeFailureSends500(t *testing.T) {
 	response := httptest.NewRecorder()
 	body := includes.APIResponseWrapper{

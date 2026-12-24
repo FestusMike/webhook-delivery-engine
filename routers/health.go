@@ -16,18 +16,7 @@ func HealthCheck(response http.ResponseWriter, _ *http.Request) {
 		Data:    dtos.HealthCheckResponse{Status: "ok"},
 	}
 
-	status := http.StatusOK
-	if !body.Code.IsValid() {
-		slog.Error("Invalid response code", "code", body.Code)
-		body = includes.APIResponseWrapper{
-			Success: false,
-			Code:    includes.CodeInternalServerError,
-			Message: "An unexpected error occurred.",
-		}
-		status = http.StatusInternalServerError
-	}
-
-	if err := includes.EncodeResponse(response, status, body); err != nil {
+	if err := includes.EncodeResponse(response, http.StatusOK, body); err != nil {
 		slog.Error("Failed to send response", "error", err)
 	}
 }
