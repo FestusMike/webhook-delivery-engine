@@ -14,6 +14,7 @@ const (
 	CodeHealthCheckPassed ResponseCode = "HEALTH_CHECK_PASSED"
 
 	CodeBadRequest          ResponseCode = "BAD_REQUEST"
+	CodeRequestBodyTooLarge ResponseCode = "REQUEST_BODY_TOO_LARGE"
 	CodeValidationError     ResponseCode = "VALIDATION_ERROR"
 	CodeNotFound            ResponseCode = "NOT_FOUND"
 	CodeConflict            ResponseCode = "CONFLICT"
@@ -29,7 +30,7 @@ func (code ResponseCode) IsValid() bool {
 	case CodeSuccess, CodeCreated, CodeAccepted, CodeRetrieved, CodeUpdated,
 		CodeDeleted, CodeHealthCheckPassed, CodeBadRequest, CodeValidationError,
 		CodeNotFound, CodeConflict, CodeUnauthorized, CodeForbidden,
-		CodeMethodNotAllowed, CodeTooManyRequests, CodeInternalServerError:
+		CodeMethodNotAllowed, CodeTooManyRequests, CodeInternalServerError, CodeRequestBodyTooLarge:
 		return true
 	default:
 		return false

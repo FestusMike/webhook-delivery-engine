@@ -1,4 +1,4 @@
-package routers
+package handlers
 
 import (
 	"encoding/json"
@@ -7,13 +7,13 @@ import (
 	"reflect"
 	"testing"
 
-	"webhook-delivery-engine/routers"
+	"webhook-delivery-engine/handlers"
 )
 
 func TestHealthCheck(t *testing.T) {
 	response := httptest.NewRecorder()
 
-	routers.HealthCheck(response, nil)
+	handlers.HealthCheck(response, nil)
 
 	if response.Code != http.StatusOK {
 		t.Errorf("expected status %d, got %d",

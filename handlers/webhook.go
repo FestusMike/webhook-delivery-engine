@@ -1,4 +1,4 @@
-package routers
+package handlers
 
 import (
 	"encoding/json"
@@ -8,8 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"webhook-delivery-engine/config"
 	"webhook-delivery-engine/dtos"
-	webhook_errors "webhook-delivery-engine/errors"
+	apierrors "webhook-delivery-engine/errors"
 	"webhook-delivery-engine/helpers"
 	"webhook-delivery-engine/includes"
 	"webhook-delivery-engine/models"
@@ -27,9 +28,9 @@ func CreateWebhook(response http.ResponseWriter, request *http.Request, pool *pg
 	}
 
 	if err := decoder.Decode(&input); err != nil || input == nil {
-		body.Message = "Request body must be a valid JSON object with supported fields."
+		status, body = config.RequestBodyErrorResponse(err, "Request body must be a valid JSON object with supported fields.")
 	} else if err := decoder.Decode(&struct{}{}); err != io.EOF {
-		body.Message = "Request body must contain exactly one JSON object."
+		status, body = config.RequestBodyErrorResponse(err, "Request body must contain exactly one JSON object.")
 	} else if validationErrors := input.Validate(); len(validationErrors) > 0 {
 		status = http.StatusUnprocessableEntity
 		body.Code = includes.CodeValidationError
@@ -42,7 +43,7 @@ func CreateWebhook(response http.ResponseWriter, request *http.Request, pool *pg
 			IsActive: *input.IsActive,
 		})
 		if err != nil {
-			status, body = webhook_errors.WebhookErrorResponse(err)
+			status, body = apierrors.WebhookErrorResponse(err)
 		} else {
 			status = http.StatusCreated
 			body.Success = true
@@ -71,7 +72,7 @@ func ListWebhooks(response http.ResponseWriter, request *http.Request, pool *pgx
 			meta, err = includes.BuildPagination(meta.Pagination.Page, meta.Pagination.PageSize, total)
 		}
 		if err != nil {
-			status, body = webhook_errors.WebhookErrorResponse(err)
+			status, body = apierrors.WebhookErrorResponse(err)
 		} else {
 			data := make([]dtos.WebhookResponseDTO, 0, len(webhooks))
 			for _, webhook := range webhooks {
@@ -103,7 +104,7 @@ func GetWebhook(response http.ResponseWriter, request *http.Request, pool *pgxpo
 	if validationErrors == nil {
 		webhook, err := services.GetWebhook(request.Context(), pool, id)
 		if err != nil {
-			status, body = webhook_errors.WebhookErrorResponse(err)
+			status, body = apierrors.WebhookErrorResponse(err)
 		} else {
 			status = http.StatusOK
 			body = includes.APIResponseWrapper{
@@ -132,19 +133,15 @@ func UpdateWebhook(response http.ResponseWriter, request *http.Request, pool *pg
 		decoder := json.NewDecoder(request.Body)
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&input); err != nil || input == nil {
-			status = http.StatusBadRequest
-			body.Code = includes.CodeBadRequest
-			body.Message = "Request body must be a valid JSON object with supported fields. Only metadata and is_active can be updated."
+			status, body = config.RequestBodyErrorResponse(err, "Request body must be a valid JSON object with supported fields. Only metadata and is_active can be updated.")
 		} else if err := decoder.Decode(&struct{}{}); err != io.EOF {
-			status = http.StatusBadRequest
-			body.Code = includes.CodeBadRequest
-			body.Message = "Request body must contain exactly one JSON object."
+			status, body = config.RequestBodyErrorResponse(err, "Request body must contain exactly one JSON object.")
 		} else if validationErrors := input.Validate(); len(validationErrors) > 0 {
 			body.Errors = validationErrors
 		} else {
 			webhook, err := services.UpdateWebhook(request.Context(), pool, id, input.Metadata, input.IsActive)
 			if err != nil {
-				status, body = webhook_errors.WebhookErrorResponse(err)
+				status, body = apierrors.WebhookErrorResponse(err)
 			} else {
 				status = http.StatusOK
 				body = includes.APIResponseWrapper{
@@ -171,7 +168,7 @@ func DeleteWebhook(response http.ResponseWriter, request *http.Request, pool *pg
 	}
 	if validationErrors == nil {
 		if err := services.DeleteWebhook(request.Context(), pool, id); err != nil {
-			status, body = webhook_errors.WebhookErrorResponse(err)
+			status, body = apierrors.WebhookErrorResponse(err)
 		} else {
 			response.WriteHeader(http.StatusNoContent)
 			return

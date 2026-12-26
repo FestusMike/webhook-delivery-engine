@@ -1,4 +1,4 @@
-package routers
+package handlers
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 
 	"webhook-delivery-engine/config/testutil"
 	"webhook-delivery-engine/dtos"
-	"webhook-delivery-engine/routers"
+	"webhook-delivery-engine/handlers"
 )
 
 func TestCreateWebhookRejectsInvalidRequests(t *testing.T) {
@@ -39,7 +39,7 @@ func TestCreateWebhookRejectsInvalidRequests(t *testing.T) {
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodPost, "/webhooks", strings.NewReader(tt.body))
 			// Invalid input must be rejected before accessing a database pool.
-			routers.CreateWebhook(response, request, nil)
+			handlers.CreateWebhook(response, request, nil)
 			body := readWebhookResponse(t, response)
 			if response.Code != tt.status || body["code"] != tt.code || body["success"] != false {
 				t.Fatalf("unexpected response: status=%d body=%v", response.Code, body)
@@ -77,7 +77,7 @@ func TestCreateWebhookWithPostgres(t *testing.T) {
 			payload := fmt.Sprintf(`{"url":"  %s  "%s}`, url, tt.fields)
 			request := httptest.NewRequest(http.MethodPost, "/webhooks", strings.NewReader(payload))
 			response := httptest.NewRecorder()
-			routers.CreateWebhook(response, request, pool)
+			handlers.CreateWebhook(response, request, pool)
 			body := readWebhookResponse(t, response)
 			if response.Code != http.StatusCreated || body["code"] != "CREATED" || body["success"] != true || body["errors"] != nil {
 				t.Fatalf("unexpected creation response: status=%d body=%v", response.Code, body)
@@ -114,7 +114,7 @@ func TestCreateWebhookWithPostgres(t *testing.T) {
 
 			// This also checks that inactive registrations still reserve their URLs.
 			duplicate := httptest.NewRecorder()
-			routers.CreateWebhook(duplicate, httptest.NewRequest(http.MethodPost, "/webhooks", strings.NewReader(payload)), pool)
+			handlers.CreateWebhook(duplicate, httptest.NewRequest(http.MethodPost, "/webhooks", strings.NewReader(payload)), pool)
 			conflict := readWebhookResponse(t, duplicate)
 			if duplicate.Code != http.StatusConflict || conflict["code"] != "CONFLICT" || conflict["data"] != nil || conflict["success"] != false {
 				t.Fatalf("expected a URL conflict, got status=%d body=%v", duplicate.Code, conflict)
@@ -135,7 +135,7 @@ func TestCreateWebhookWithPostgres(t *testing.T) {
 			t.Fatal(err)
 		}
 		response := httptest.NewRecorder()
-		routers.CreateWebhook(response, httptest.NewRequest(http.MethodPost, "/webhooks", strings.NewReader(`{"url":"https://example.com/failure"}`)), pool)
+		handlers.CreateWebhook(response, httptest.NewRequest(http.MethodPost, "/webhooks", strings.NewReader(`{"url":"https://example.com/failure"}`)), pool)
 		body := readWebhookResponse(t, response)
 		if response.Code != 500 || body["code"] != "INTERNAL_SERVER_ERROR" || body["message"] != "An unexpected error occurred." || body["data"] != nil || body["success"] != false {
 			t.Fatalf("expected a generic database error response, got status=%d body=%v", response.Code, body)

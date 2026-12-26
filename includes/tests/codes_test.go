@@ -16,6 +16,7 @@ func TestResponseCodeIsValid(t *testing.T) {
 		includes.CodeDeleted,
 		includes.CodeHealthCheckPassed,
 		includes.CodeBadRequest,
+		includes.CodeRequestBodyTooLarge,
 		includes.CodeValidationError,
 		includes.CodeNotFound,
 		includes.CodeConflict,

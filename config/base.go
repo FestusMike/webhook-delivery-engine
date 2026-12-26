@@ -25,6 +25,9 @@ func LoadDotEnv() (Config, error) {
 	if cfg.App.Port < 1 || cfg.App.Port > 65535 {
 		return Config{}, fmt.Errorf("PORT must be between 1 and 65535")
 	}
+	if cfg.App.MaxRequestBodyBytes < 1 {
+		return Config{}, fmt.Errorf("MAX_REQUEST_BODY_BYTES must be a positive integer and must be greater than 0")
+	}
 
 	if cfg.DB.Port < 1 || cfg.DB.Port > 65535 {
 		return Config{}, fmt.Errorf("DB_PORT must be between 1 and 65535")

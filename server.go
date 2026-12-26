@@ -9,7 +9,8 @@ import (
 	"os"
 	"time"
 	"webhook-delivery-engine/config"
-	"webhook-delivery-engine/routers"
+	"webhook-delivery-engine/config/middleware"
+	"webhook-delivery-engine/handlers"
 )
 
 func main() {
@@ -39,25 +40,36 @@ func main() {
 	versionedMux := http.NewServeMux()
 	mainMux.Handle("/v1/", http.StripPrefix("/v1", versionedMux))
 
-	mainMux.HandleFunc("GET /health", routers.HealthCheck)
+	mainMux.HandleFunc("GET /health", handlers.HealthCheck)
 
 	versionedMux.HandleFunc("POST /webhooks", func(response http.ResponseWriter, request *http.Request) {
-		routers.CreateWebhook(response, request, pool)
+		handlers.CreateWebhook(response, request, pool)
 	})
 	versionedMux.HandleFunc("GET /webhooks", func(response http.ResponseWriter, request *http.Request) {
-		routers.ListWebhooks(response, request, pool)
+		handlers.ListWebhooks(response, request, pool)
 	})
 	versionedMux.HandleFunc("GET /webhooks/{id}", func(response http.ResponseWriter, request *http.Request) {
-		routers.GetWebhook(response, request, pool)
+		handlers.GetWebhook(response, request, pool)
 	})
 	versionedMux.HandleFunc("PATCH /webhooks/{id}", func(response http.ResponseWriter, request *http.Request) {
-		routers.UpdateWebhook(response, request, pool)
+		handlers.UpdateWebhook(response, request, pool)
 	})
 	versionedMux.HandleFunc("DELETE /webhooks/{id}", func(response http.ResponseWriter, request *http.Request) {
-		routers.DeleteWebhook(response, request, pool)
+		handlers.DeleteWebhook(response, request, pool)
+	})
+
+	versionedMux.HandleFunc("POST /events", func(response http.ResponseWriter, request *http.Request) {
+		handlers.CreateEvent(response, request, pool)
+	})
+	versionedMux.HandleFunc("GET /events", func(response http.ResponseWriter, request *http.Request) {
+		handlers.ListEvents(response, request, pool)
+	})
+	versionedMux.HandleFunc("GET /events/{id}", func(response http.ResponseWriter, request *http.Request) {
+		handlers.GetEvent(response, request, pool)
 	})
 
 	slog.Info(fmt.Sprintf("Starting HTTP server on port %d", cfg.App.Port))
 
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.App.Port), mainMux))
+	serverHandler := middleware.LimitRequestBody(mainMux, cfg.App.MaxRequestBodyBytes)
+	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", cfg.App.Port), serverHandler))
 }

@@ -1,4 +1,4 @@
-package routers
+package handlers
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"webhook-delivery-engine/config/testutil"
-	"webhook-delivery-engine/routers"
+	"webhook-delivery-engine/handlers"
 )
 
 func TestWebhookRUDRejectsInvalidRequests(t *testing.T) {
@@ -256,11 +256,11 @@ func TestWebhookRUDWithPostgres(t *testing.T) {
 func webhookTestMux(pool *pgxpool.Pool) http.Handler {
 	main := http.NewServeMux()
 	v1 := http.NewServeMux()
-	v1.HandleFunc("POST /webhooks", func(w http.ResponseWriter, r *http.Request) { routers.CreateWebhook(w, r, pool) })
-	v1.HandleFunc("GET /webhooks", func(w http.ResponseWriter, r *http.Request) { routers.ListWebhooks(w, r, pool) })
-	v1.HandleFunc("GET /webhooks/{id}", func(w http.ResponseWriter, r *http.Request) { routers.GetWebhook(w, r, pool) })
-	v1.HandleFunc("PATCH /webhooks/{id}", func(w http.ResponseWriter, r *http.Request) { routers.UpdateWebhook(w, r, pool) })
-	v1.HandleFunc("DELETE /webhooks/{id}", func(w http.ResponseWriter, r *http.Request) { routers.DeleteWebhook(w, r, pool) })
+	v1.HandleFunc("POST /webhooks", func(w http.ResponseWriter, r *http.Request) { handlers.CreateWebhook(w, r, pool) })
+	v1.HandleFunc("GET /webhooks", func(w http.ResponseWriter, r *http.Request) { handlers.ListWebhooks(w, r, pool) })
+	v1.HandleFunc("GET /webhooks/{id}", func(w http.ResponseWriter, r *http.Request) { handlers.GetWebhook(w, r, pool) })
+	v1.HandleFunc("PATCH /webhooks/{id}", func(w http.ResponseWriter, r *http.Request) { handlers.UpdateWebhook(w, r, pool) })
+	v1.HandleFunc("DELETE /webhooks/{id}", func(w http.ResponseWriter, r *http.Request) { handlers.DeleteWebhook(w, r, pool) })
 	main.Handle("/v1/", http.StripPrefix("/v1", v1))
 	return main
 }
